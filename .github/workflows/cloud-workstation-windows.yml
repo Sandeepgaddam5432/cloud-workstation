@@ -16,6 +16,8 @@ jobs:
       - name: 🖥️ Enable Remote Desktop
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           Write-Host "🔧 Enabling Remote Desktop..."
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
@@ -25,6 +27,8 @@ jobs:
       - name: 🔐 Configure RDP User
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           $Password = "${{ secrets.RDP_PASSWORD }}"
           if ([string]::IsNullOrEmpty($Password)) { $Password = "P@ssw0rd123!" }
           $SecurePassword = ConvertTo-SecureString $Password -AsPlainText -Force
@@ -35,6 +39,8 @@ jobs:
       - name: ☁️ Setup Cloudflare Tunnel
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile "cloudflared.exe"
           Start-Process -FilePath ".\cloudflared.exe" -ArgumentList "tunnel", "--url", "tcp://localhost:3389" -RedirectStandardOutput "cf.log" -RedirectStandardError "cf_err.log" -NoNewWindow
           Start-Sleep -Seconds 15
@@ -47,6 +53,8 @@ jobs:
       - name: 📦 Install Development Tools
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           choco install python nodejs-lts vscode git --confirm --no-progress
           refreshenv
           Write-Host "✅ Dev tools installed"
@@ -54,6 +62,8 @@ jobs:
       - name: ⚙️ Configure Git & Workspace
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           git config --global user.name "$env:GITHUB_ACTOR"
           git config --global user.email "$env:GITHUB_ACTOR@users.noreply.github.com"
           git config --global init.defaultBranch main
@@ -63,6 +73,8 @@ jobs:
       - name: 📥 Restore Projects from Backup
         shell: powershell
         run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
           $Token = "${{ secrets.GH_TOKEN }}"
           if ([string]::IsNullOrEmpty($Token)) { $Token = "${{ secrets.GITHUB_TOKEN }}" }
           $BackupUrl = "https://x-access-token:${Token}@github.com/$env:GITHUB_ACTOR/${{ env.BACKUP_REPO }}.git"
@@ -81,12 +93,14 @@ jobs:
       - name: 💡 Keep Alive & Connection Info
         shell: powershell
         run: |
-          $host = Get-Content "cf_host.txt" -ErrorAction SilentlyContinue
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $OutputEncoding = [System.Text.Encoding]::UTF8
+          $cfHost = Get-Content "cf_host.txt" -ErrorAction SilentlyContinue
           Write-Host "╔══════════════════════════════════════════════════════════╗"
           Write-Host "║    🚀 WINDOWS CLOUD WORKSTATION READY  🚀                ║"
           Write-Host "╚══════════════════════════════════════════════════════════╝"
-          if ($host) {
-            Write-Host "STEP 1: cloudflared access tcp --hostname $host --url 127.0.0.1:3389"
+          if ($cfHost) {
+            Write-Host "STEP 1: cloudflared access tcp --hostname $cfHost --url 127.0.0.1:3389"
             Write-Host "STEP 2: Connect RDP to localhost:3389"
             Write-Host "  Username: runneradmin"
             Write-Host "  Password: P@ssw0rd123! (or your RDP_PASSWORD secret)"
